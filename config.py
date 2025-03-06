@@ -8,3 +8,7 @@ MONGODB_HOST = os.getenv("MONGODB_HOST", "localhost")
 MONGODB_PORT = int(os.getenv("MONGODB_PORT", 27017))
 MONGODB_DATABASE = os.getenv("MONGODB_DATABASE", "algo_trial")
 MONGODB_DATABASE_TEST = os.getenv("MONGODB_DATABASE_TEST", "algo_trial_test")
+
+REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
+REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
+REDIS_REQUEST_QUEUE = "request_queue"
