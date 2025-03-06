@@ -22,6 +22,8 @@ class BacktestService:
 
     @staticmethod
     async def run_backtest(backtest: BacktestBase) -> Optional[tuple[StockData, BacktestResult]]:
+        if isinstance(backtest, dict):
+            backtest = BacktestBase.model_validate(backtest)
         start_time = datetime.fromtimestamp(backtest.start_time).strftime("%Y-%m-%d")
         end_time = datetime.fromtimestamp(backtest.end_time).strftime("%Y-%m-%d")
 
