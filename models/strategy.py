@@ -3,10 +3,17 @@ from pydantic import BaseModel
 
 
 class Strategy(StrEnum):
+    VolumeWeighted = "VolumeWeighted"
     SMACrossover = "SMACrossover"
     Momentum = "Momentum"
     Breakout = "Breakout"
     RSI = "RSI"
+
+
+class VolumeWeightedParams(BaseModel):
+    vwap_period: int
+    volume_period: int
+    volume_multiplier: float
 
 
 class SMACrossoverParams(BaseModel):

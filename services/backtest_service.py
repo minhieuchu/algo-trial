@@ -13,6 +13,7 @@ from strategies.Breakout import Breakout
 from strategies.SMACrossover import SMACrossover
 from strategies.Momentum import Momentum
 from strategies.RSI import RSI
+from strategies.VolumeWeighted import VolumeWeighted
 
 
 class BacktestService:
@@ -49,6 +50,16 @@ class BacktestService:
             riskfreerate=backtest.risk_free_rate,
         )
         cerebro.addanalyzer(bt.analyzers.DrawDown, _name="drawdown")
+
+        if backtest.strategy == Strategy.VolumeWeighted:
+            cerebro.addstrategy(
+                VolumeWeighted,
+                vwap_period=backtest.strategy_params.vwap_period,
+                volume_period=backtest.strategy_params.volume_period,
+                volume_multiplier=backtest.strategy_params.volume_multiplier,
+                ps_type=backtest.position_sizing.type,
+                ps_value=backtest.position_sizing.value,
+            )
 
         if backtest.strategy == Strategy.SMACrossover:
             cerebro.addstrategy(

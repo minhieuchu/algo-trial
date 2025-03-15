@@ -3,7 +3,8 @@ from beanie import Document, PydanticObjectId
 from pydantic import BaseModel
 
 from models.stock import StockData
-from models.strategy import Strategy, SMACrossoverParams, RSIParams, BreakoutParams, MomentumParams
+from models.strategy import Strategy, SMACrossoverParams, RSIParams, BreakoutParams, MomentumParams, \
+    VolumeWeightedParams
 from models.trade import Trade
 
 
@@ -32,7 +33,9 @@ class BacktestBase(Document):
     initial_capital: float
     position_sizing: PositionSizing
     risk_free_rate: Optional[float] = 0
-    strategy_params: Union[SMACrossoverParams, MomentumParams, RSIParams, BreakoutParams]
+    strategy_params: Union[
+        VolumeWeightedParams, SMACrossoverParams, MomentumParams, RSIParams, BreakoutParams
+    ]
     result: Optional[BacktestResult] = None
 
 
