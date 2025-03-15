@@ -11,6 +11,7 @@ from models.strategy import Strategy
 from repositories.backtest_repository import BacktestRepository
 from strategies.Breakout import Breakout
 from strategies.SMACrossover import SMACrossover
+from strategies.Momentum import Momentum
 from strategies.RSI import RSI
 
 
@@ -54,6 +55,16 @@ class BacktestService:
                 SMACrossover,
                 pfast=backtest.strategy_params.fast_sma_period,
                 pslow=backtest.strategy_params.slow_sma_period,
+                ps_type=backtest.position_sizing.type,
+                ps_value=backtest.position_sizing.value,
+            )
+
+        if backtest.strategy == Strategy.Momentum:
+            cerebro.addstrategy(
+                Momentum,
+                period=backtest.strategy_params.period,
+                threshold=backtest.strategy_params.threshold,
+                lookback=backtest.strategy_params.lookback,
                 ps_type=backtest.position_sizing.type,
                 ps_value=backtest.position_sizing.value,
             )

@@ -4,6 +4,7 @@ from pydantic import BaseModel
 
 class Strategy(StrEnum):
     SMACrossover = "SMACrossover"
+    Momentum = "Momentum"
     Breakout = "Breakout"
     RSI = "RSI"
 
@@ -11,6 +12,12 @@ class Strategy(StrEnum):
 class SMACrossoverParams(BaseModel):
     fast_sma_period: int
     slow_sma_period: int
+
+
+class MomentumParams(BaseModel):
+    period: int
+    threshold: float
+    lookback: int
 
 
 class RSIParams(BaseModel):
