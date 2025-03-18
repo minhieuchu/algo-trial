@@ -14,7 +14,7 @@ services:
       - MONGODB_DATABASE_TEST=algo_trial_test
 
   mongodb:
-    image: mongo:latest
+    image: mongo:8.0.4
     container_name: mongodb
     volumes:
       - mongodb-data:/data/db/
@@ -22,7 +22,7 @@ services:
       - "27017:27017"
 
   redis:
-    image: redis:latest
+    image: redis:7.4.2
     container_name: redis
     volumes:
       - redis-data:/data

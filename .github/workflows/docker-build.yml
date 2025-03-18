@@ -1,10 +1,5 @@
 name: Build and Push Docker Image
 
-#on:
-#  pull_request:
-#    types:
-#      - closed
-
 on:
   workflow_run:
     workflows: ["Integration Test"]
@@ -26,9 +21,6 @@ jobs:
 
       - name: Build Docker Image
         run: docker build -t fastapi-backend .
-
-#      - name: Push Docker Image
-#        run: docker push myregistry.com/myrepo:${{ github.sha }}
 
       - name: Tag Latest and Push
         run: |
