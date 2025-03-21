@@ -9,9 +9,9 @@ from config import MONGODB_HOST, MONGODB_PORT, MONGODB_DATABASE_TEST
 from http_service import HttpService
 from models.backtest import Backtest
 
-
 RUN_BACKTEST_URL = "/v1/backtests"
 LIST_BACKTESTS_URL = "/v1/backtests"
+
 
 @pytest_asyncio.fixture(scope="function")
 async def test_db():

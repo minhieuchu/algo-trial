@@ -4,21 +4,17 @@ from fastapi import Request
 import json
 import os
 import redis.asyncio as redis
-from pydantic import BaseModel
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import Response, JSONResponse
 
 from config import REDIS_REQUEST_QUEUE, REDIS_PORT, REDIS_HOST
 
 
-SECONDS = int(os.getenv("SECONDS", 5))
-REQUEST_COUNT = int(os.getenv("REQUEST_COUNT", 2))
+RATE_LIMIT_INTERVAL = int(os.getenv("RATE_LIMIT_INTERVAL", 5))
+MAX_REQUESTS = int(os.getenv("MAX_REQUESTS", 2))
+RATE_LIMIT_MESSAGE = "rate-limited"
+
 redis_client = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, decode_responses=True)
-
-
-class UserRateLimit(BaseModel):
-    start_time: int
-    remaining_tokens: int
 
 
 class RateLimiterMiddleware(BaseHTTPMiddleware):
@@ -29,8 +25,9 @@ class RateLimiterMiddleware(BaseHTTPMiddleware):
     def _get_client_id(request: Request) -> str:
         return f"{request.client.host}:{request.client.port}"
 
-
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        if not (request.scope["path"] == "/v1/backtests" and request.scope["method"] == "POST"):
+            return await call_next(request)
         client_id = RateLimiterMiddleware._get_client_id(request)
         request_id = id(request)
         current_time = int(datetime.now().timestamp())
@@ -52,20 +49,19 @@ class RateLimiterMiddleware(BaseHTTPMiddleware):
             while True:
                 message = await pubsub.get_message(ignore_subscribe_messages=True)
                 if message and message["type"] == "message":
+                    if message["data"] == RATE_LIMIT_MESSAGE:
+                        raise Exception(RATE_LIMIT_MESSAGE)
                     return
 
         try:
-            await asyncio.wait_for(check_message(), timeout=SECONDS)
+            await asyncio.wait_for(check_message(), timeout=RATE_LIMIT_INTERVAL)
             return await call_next(request)
-        except asyncio.TimeoutError:
+        except Exception as e:
+            print(e)
             return JSONResponse(status_code=429, content="Rate limit exceeded")
 
 
 async def process_request_queue():
-    async def update_rate_limit_redis(key: str, start_time: int, tokens: int):
-        rate_limit = UserRateLimit(start_time=start_time, remaining_tokens=tokens)
-        await redis_client.set(key, json.dumps(rate_limit.model_dump_json()))
-
     while True:
         _, request_scope = await redis_client.blpop(REDIS_REQUEST_QUEUE)
         parsed_request_scope = json.loads(request_scope)
@@ -73,28 +69,29 @@ async def process_request_queue():
         client_id = parsed_request_scope["client_id"]
         request_time = int(parsed_request_scope["request_time"])
 
-        existing_rate_limit = await redis_client.get(client_id)
-        delay_seconds = 0
+        lua_script = """
+            local client_id = KEYS[1]
+            local request_time = ARGV[1]
+            local rate_limit_interval = ARGV[2]
+            local max_requests = ARGV[3]
 
-        if existing_rate_limit is None:
-            await update_rate_limit_redis(client_id, request_time, REQUEST_COUNT - 1)
-        else:
-            rate_limit_str = json.loads(existing_rate_limit)
-            parsed_rate_limit = UserRateLimit.model_validate(json.loads(rate_limit_str))
-            if request_time - parsed_rate_limit.start_time >= SECONDS:
-                await update_rate_limit_redis(client_id, request_time, REQUEST_COUNT - 1)
-            else:
-                if parsed_rate_limit.remaining_tokens > 0:
-                    await update_rate_limit_redis(
-                        client_id, request_time, parsed_rate_limit.remaining_tokens - 1
-                    )
-                else:
-                    delay_seconds = parsed_rate_limit.start_time + SECONDS - request_time
-                    await update_rate_limit_redis(client_id, request_time, REQUEST_COUNT - 1)
+            redis.call('ZREMRANGEBYSCORE', client_id, '-inf', request_time - rate_limit_interval)
+            local request_count = redis.call('ZCOUNT', client_id, '-inf', 'inf')
+            local is_request_added = false
 
-        async def delay_execution(seconds: int):
-            await asyncio.sleep(seconds)
-            await redis_client.publish(f"response:{client_id}:{request_id}", "")
+            if tonumber(request_count) < tonumber(max_requests) then
+                redis.call('ZADD', client_id, request_time, request_time)
+                is_request_added = true
+            end
 
-        loop = asyncio.get_running_loop()
-        loop.create_task(delay_execution(delay_seconds))
+            return is_request_added
+        """
+
+        script = redis_client.register_script(lua_script)
+        is_request_added = await script(keys=[client_id], args=[request_time, RATE_LIMIT_INTERVAL, MAX_REQUESTS])
+
+        publish_message = ""
+        if not is_request_added:
+            publish_message = RATE_LIMIT_MESSAGE
+
+        await redis_client.publish(f"response:{client_id}:{request_id}", publish_message)

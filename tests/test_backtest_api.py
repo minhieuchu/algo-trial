@@ -17,7 +17,7 @@ def test_run_backtest_succeed(test_db, test_client):
     backtest_response = test_client.get(LIST_BACKTESTS_URL)
     backtest_list = backtest_response.json()
 
-    assert len(backtest_list) ==  1
+    assert len(backtest_list) == 1
 
 def test_run_backtest_fail_time(test_db, test_client):
     # Start time is equal to end time

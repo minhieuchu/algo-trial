@@ -12,3 +12,5 @@ MONGODB_DATABASE_TEST = os.getenv("MONGODB_DATABASE_TEST", "algo_trial_test")
 REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
 REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
 REDIS_REQUEST_QUEUE = "request_queue"
+
+USES_RATE_LIMITER = (os.getenv("USES_RATE_LIMITER", "false") == "true")
