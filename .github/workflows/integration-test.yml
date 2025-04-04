@@ -41,4 +41,5 @@ jobs:
       - name: Run tests
         run: |
           source .venv/bin/activate
-          pytest -v tests/
+          pytest tests/ --ignore=tests/test_rate_limiter.py
+          USES_RATE_LIMITER=true pytest tests/test_rate_limiter.py

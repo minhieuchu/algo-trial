@@ -28,6 +28,7 @@ class RateLimiterMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         if not (request.scope["path"] == "/v1/backtests" and request.scope["method"] == "POST"):
             return await call_next(request)
+
         client_id = RateLimiterMiddleware._get_client_id(request)
         request_id = id(request)
         current_time = int(datetime.now().timestamp())

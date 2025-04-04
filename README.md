@@ -14,16 +14,22 @@ pip install -r requirements.txt
 python main.py
 ```
 
-## Test
+## Test API endpoints
 ```bash
 cd tests
-pytest -v
+pytest --ignore=test_rate_limiter.py -v
+```
+
+## Test Rate Limiter
+```bash
+cd tests
+USES_RATE_LIMITER=true pytest test_rate_limiter.py -v
 ```
 
 ## Run tests with coverage
 ```bash
 cd tests
-coverage run -m pytest -v
+coverage run -m pytest --ignore=test_rate_limiter.py -v
 ```
 
 ### View test coverage report
