@@ -23,7 +23,9 @@ class BacktestService:
         return result
 
     @staticmethod
-    async def run_backtest(backtest: BacktestBase) -> Optional[tuple[StockData, BacktestResult]]:
+    async def run_backtest(
+        backtest: BacktestBase,
+    ) -> Optional[tuple[StockData, BacktestResult]]:
         if isinstance(backtest, dict):
             backtest = BacktestBase.model_validate(backtest)
         start_time = datetime.fromtimestamp(backtest.start_time).strftime("%Y-%m-%d")
@@ -37,7 +39,7 @@ class BacktestService:
 
         df.columns = [col[0] for col in df.columns]
         df.index = pd.to_datetime(df.index)
-        json_data = df.to_json(orient="index", date_unit="ms") # noqa
+        json_data = df.to_json(orient="index", date_unit="ms")  # noqa
         stock_data = json.loads(json_data)
         data = bt.feeds.PandasData(dataname=df)  # noqa
 

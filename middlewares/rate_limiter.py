@@ -9,7 +9,6 @@ from starlette.responses import Response, JSONResponse
 
 from config import REDIS_REQUEST_QUEUE, REDIS_PORT, REDIS_HOST
 
-
 RATE_LIMIT_INTERVAL = int(os.getenv("RATE_LIMIT_INTERVAL", 5))
 MAX_REQUESTS = int(os.getenv("MAX_REQUESTS", 2))
 RATE_LIMIT_MESSAGE = "rate-limited"

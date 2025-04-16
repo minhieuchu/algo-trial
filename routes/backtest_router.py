@@ -3,6 +3,7 @@ from typing import Optional
 
 from models.backtest import Backtest, BacktestBase, BacktestResponse
 from services.backtest_service import BacktestService
+from tasks import generate_backtests_report
 
 
 class BacktestRouter:
@@ -20,6 +21,9 @@ class BacktestRouter:
             methods=["POST"],
             response_model=Optional[BacktestResponse],
         )
+        self.route.add_api_route(
+            path="/report", endpoint=self.download_report, methods=["GET"]
+        )
 
     @staticmethod
     async def get_backtests() -> list[Backtest]:
@@ -33,3 +37,8 @@ class BacktestRouter:
             return BacktestResponse(stock_data=stock_data, result=backtest_result)
 
         return result
+
+    @staticmethod
+    def download_report():
+        task = generate_backtests_report.delay(user_id="test user")
+        return {"task_id": task.id}
