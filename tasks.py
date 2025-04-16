@@ -1,7 +1,7 @@
 from contextlib import contextmanager
 from io import StringIO
 from celery import Celery
-import redis.asyncio as redis
+import redis
 import pandas as pd
 from pymongo import MongoClient
 

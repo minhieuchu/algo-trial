@@ -4,6 +4,7 @@ from typing import Optional
 from models.backtest import Backtest, BacktestBase, BacktestResponse
 from services.backtest_service import BacktestService
 from tasks import generate_backtests_report
+from websocket import connection_manager
 
 
 class BacktestRouter:
@@ -39,6 +40,7 @@ class BacktestRouter:
         return result
 
     @staticmethod
-    def download_report():
-        task = generate_backtests_report.delay(user_id="test user")
+    async def download_report(user_id: str):
+        task = generate_backtests_report.delay(user_id=user_id)
+        await connection_manager.broadcast_status(user_id, {"status": "pending"})
         return {"task_id": task.id}

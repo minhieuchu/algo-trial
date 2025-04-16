@@ -6,6 +6,7 @@ import uvicorn
 from config import SERVER_HOST, SERVER_PORT, USES_RATE_LIMITER
 from middlewares.rate_limiter import RateLimiterMiddleware
 from routes.backtest_router import BacktestRouter
+from routes.websocket_router import WebsocketRouter
 from utils import app_lifespan
 
 
@@ -20,10 +21,10 @@ class HttpOptions:
 
 class HttpService:
     def __init__(
-        self,
-        host: str = SERVER_HOST,
-        port: int = SERVER_PORT,
-        options: HttpOptions = HttpOptions(),
+            self,
+            host: str = SERVER_HOST,
+            port: int = SERVER_PORT,
+            options: HttpOptions = HttpOptions(),
     ):
         self.options = options
         self._host = host
@@ -33,14 +34,14 @@ class HttpService:
 
     def _init_app(self):
         self._app.add_middleware(
-            CORSMiddleware,
+            CORSMiddleware,  # noqa
             allow_origins=self.options.allow_origins,
             allow_credentials=self.options.allow_credentials,
             allow_methods=self.options.allow_methods,
             allow_headers=self.options.allow_headers,
         )
         if USES_RATE_LIMITER:
-            self._app.add_middleware(RateLimiterMiddleware)
+            self._app.add_middleware(RateLimiterMiddleware)  # noqa
 
     def _create_routes(self):
         """Add all of FastAPI routers"""
@@ -48,6 +49,10 @@ class HttpService:
             BacktestRouter().route,
             prefix=self.options.base_path,
             tags=["Backtests API"],
+        )
+        self._app.include_router(
+            WebsocketRouter().route,
+            tags=["Websocket Endpoint"]
         )
 
     def _init_server(self):
