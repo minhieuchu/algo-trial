@@ -16,5 +16,6 @@ RABBITMQ_HOST = os.getenv("RABBITMQ_HOST", "localhost")
 RABBITMQ_PORT = int(os.getenv("RABBITMQ_PORT", 5672))
 RABBITMQ_USERNAME = os.getenv("RABBITMQ_USERNAME", "guest_user")
 RABBITMQ_PASSWORD = os.getenv("RABBITMQ_PASSWORD", "guest_password")
+RABBITMQ_REPORT_STATUS_QUEUE = "REPORT_STATUS"
 
 USES_RATE_LIMITER = (os.getenv("USES_RATE_LIMITER", "false") == "true")

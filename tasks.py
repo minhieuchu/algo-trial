@@ -1,17 +1,26 @@
 from contextlib import contextmanager
 from io import StringIO
-from celery import Celery
-import redis
+
 import pandas as pd
+import pika
+import redis
+from celery import Celery
 from pymongo import MongoClient
 
 from config import RABBITMQ_USERNAME, RABBITMQ_PASSWORD, RABBITMQ_HOST, RABBITMQ_PORT, REDIS_HOST, MONGODB_HOST, \
-    MONGODB_PORT, MONGODB_DATABASE, REDIS_PORT
+    MONGODB_PORT, MONGODB_DATABASE, REDIS_PORT, RABBITMQ_REPORT_STATUS_QUEUE
 
 celery = (
     Celery("algo-trial", broker=f"amqp://{RABBITMQ_USERNAME}:{RABBITMQ_PASSWORD}@{RABBITMQ_HOST}:{RABBITMQ_PORT}",
            backend=f"redis://{REDIS_HOST}")
 )
+
+rabbitmq_parameters = pika.ConnectionParameters(host=RABBITMQ_HOST,
+                                                port=RABBITMQ_PORT,
+                                                credentials=pika.PlainCredentials(RABBITMQ_USERNAME, RABBITMQ_PASSWORD))
+rabbitmq_connection = pika.BlockingConnection(rabbitmq_parameters)
+rabbitmq_channel = rabbitmq_connection.channel()
+rabbitmq_channel.queue_declare(queue=RABBITMQ_REPORT_STATUS_QUEUE)
 
 
 @contextmanager
@@ -40,3 +49,5 @@ def generate_backtests_report(user_id: str):
     file_key = f"backtests_report_{user_id}"
     with get_redis_client() as redis_client:
         redis_client.set(file_key, file_content, ex=3600)  # 1 hour expiration
+
+    rabbitmq_channel.basic_publish(exchange="", routing_key=RABBITMQ_REPORT_STATUS_QUEUE, body=user_id)
