@@ -1,29 +1,22 @@
 import asyncio
-from contextlib import asynccontextmanager
-
-import pika
+from aio_pika import connect, IncomingMessage
 from beanie import init_beanie
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
+import json
 from motor.motor_asyncio import AsyncIOMotorClient
 
-from config import MONGODB_HOST, MONGODB_PORT, MONGODB_DATABASE, USES_RATE_LIMITER, RABBITMQ_HOST, RABBITMQ_PORT, \
-    RABBITMQ_REPORT_STATUS_QUEUE, RABBITMQ_USERNAME, RABBITMQ_PASSWORD
+from config import MONGODB_HOST, MONGODB_PORT, MONGODB_DATABASE, USES_RATE_LIMITER, RABBITMQ_REPORT_STATUS_QUEUE, \
+    RABBITMQ_HOST, RABBITMQ_PORT, RABBITMQ_USERNAME, RABBITMQ_PASSWORD
 from middlewares.rate_limiter import process_request_queue
 from models.backtest import Backtest
 from websocket import connection_manager
 
-parameters = pika.ConnectionParameters(host=RABBITMQ_HOST,
-                                       port=RABBITMQ_PORT,
-                                       credentials=pika.PlainCredentials(RABBITMQ_USERNAME, RABBITMQ_PASSWORD))
 
-rabbitmq_connection = pika.BlockingConnection(parameters)
-rabbitmq_channel = rabbitmq_connection.channel()
-rabbitmq_channel.queue_declare(queue=RABBITMQ_REPORT_STATUS_QUEUE)
-
-
-async def report_status_callback(ch, method, properties, body):
-    user_id = body
-    await connection_manager.broadcast_status(user_id, {"status": "ready"})
+async def callback(message: IncomingMessage):
+    message_body = message.body.decode("utf-8")
+    content = json.loads(message_body)
+    await connection_manager.broadcast_status(content['user_id'], {"status": "ready"})
 
 
 @asynccontextmanager
@@ -37,8 +30,11 @@ async def app_lifespan(_app: FastAPI):
         asyncio.create_task(process_request_queue())
 
     # Notify user through websocket that report is ready for download
-    # rabbitmq_channel.basic_consume(queue=RABBITMQ_REPORT_STATUS_QUEUE, on_message_callback=report_status_callback)
-    # rabbitmq_channel.start_consuming()
+    rabbitmq_url = f'amqp://{RABBITMQ_USERNAME}:{RABBITMQ_PASSWORD}@{RABBITMQ_HOST}:{RABBITMQ_PORT}'
+    rabbitmq_connection = await connect(rabbitmq_url)
+    rabbitmq_channel = await rabbitmq_connection.channel()
+    rabbitmq_queue = await rabbitmq_channel.declare_queue(RABBITMQ_REPORT_STATUS_QUEUE)
+    await rabbitmq_queue.consume(callback, no_ack=True)  # noqa
 
     yield
     motor_client.close()

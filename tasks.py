@@ -1,11 +1,12 @@
+import json
 from contextlib import contextmanager
 from io import StringIO
-
 import pandas as pd
 import pika
 import redis
 from celery import Celery
 from pymongo import MongoClient
+from typing import Dict
 
 from config import RABBITMQ_USERNAME, RABBITMQ_PASSWORD, RABBITMQ_HOST, RABBITMQ_PORT, REDIS_HOST, MONGODB_HOST, \
     MONGODB_PORT, MONGODB_DATABASE, REDIS_PORT, RABBITMQ_REPORT_STATUS_QUEUE
@@ -15,12 +16,18 @@ celery = (
            backend=f"redis://{REDIS_HOST}")
 )
 
+rabbitmq_credentials = pika.PlainCredentials(RABBITMQ_USERNAME, RABBITMQ_PASSWORD)
 rabbitmq_parameters = pika.ConnectionParameters(host=RABBITMQ_HOST,
                                                 port=RABBITMQ_PORT,
-                                                credentials=pika.PlainCredentials(RABBITMQ_USERNAME, RABBITMQ_PASSWORD))
-rabbitmq_connection = pika.BlockingConnection(rabbitmq_parameters)
-rabbitmq_channel = rabbitmq_connection.channel()
-rabbitmq_channel.queue_declare(queue=RABBITMQ_REPORT_STATUS_QUEUE)
+                                                credentials=rabbitmq_credentials)
+
+
+def publish_rabbitmq(queue_name: str, body: Dict):
+    connection = pika.BlockingConnection(rabbitmq_parameters)
+    channel = connection.channel()
+    channel.queue_declare(queue=queue_name)
+    channel.basic_publish(exchange="", routing_key=queue_name, body=json.dumps(body))
+    connection.close()
 
 
 @contextmanager
@@ -50,4 +57,4 @@ def generate_backtests_report(user_id: str):
     with get_redis_client() as redis_client:
         redis_client.set(file_key, file_content, ex=3600)  # 1 hour expiration
 
-    rabbitmq_channel.basic_publish(exchange="", routing_key=RABBITMQ_REPORT_STATUS_QUEUE, body=user_id)
+    publish_rabbitmq(RABBITMQ_REPORT_STATUS_QUEUE, {'user_id': user_id})
