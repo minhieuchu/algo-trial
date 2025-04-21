@@ -2,7 +2,7 @@ from fastapi import WebSocket
 from typing import Dict
 
 
-class ConnectionManager:
+class WebsocketConnectionManager:
     def __init__(self):
         self.active_connections: Dict[str, WebSocket] = {}
 
@@ -19,4 +19,4 @@ class ConnectionManager:
             await websocket.send_json(status_data)
 
 
-connection_manager = ConnectionManager()
+websocket_connection_manager = WebsocketConnectionManager()

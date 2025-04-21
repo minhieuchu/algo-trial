@@ -1,6 +1,6 @@
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from websocket import connection_manager
+from websocket import websocket_connection_manager
 
 
 class WebsocketRouter:
@@ -10,9 +10,9 @@ class WebsocketRouter:
 
     @staticmethod
     async def connect(websocket: WebSocket, user_id: str):
-        await connection_manager.connect(websocket, user_id)
+        await websocket_connection_manager.connect(websocket, user_id)
         try:
             while True:
                 await websocket.receive_text()
         except WebSocketDisconnect:
-            connection_manager.disconnect(user_id)
+            websocket_connection_manager.disconnect(user_id)

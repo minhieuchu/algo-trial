@@ -6,7 +6,6 @@ import pika
 import redis
 from celery import Celery
 from pymongo import MongoClient
-from typing import Dict
 
 from config import RABBITMQ_USERNAME, RABBITMQ_PASSWORD, RABBITMQ_HOST, RABBITMQ_PORT, REDIS_HOST, MONGODB_HOST, \
     MONGODB_PORT, MONGODB_DATABASE, REDIS_PORT, RABBITMQ_REPORT_STATUS_QUEUE
@@ -22,7 +21,7 @@ rabbitmq_parameters = pika.ConnectionParameters(host=RABBITMQ_HOST,
                                                 credentials=rabbitmq_credentials)
 
 
-def publish_rabbitmq(queue_name: str, body: Dict):
+def publish_rabbitmq(queue_name: str, body: dict):
     connection = pika.BlockingConnection(rabbitmq_parameters)
     channel = connection.channel()
     channel.queue_declare(queue=queue_name)
@@ -53,8 +52,8 @@ def generate_backtests_report(user_id: str):
     csv_buffer = StringIO()
     df.to_csv(csv_buffer, index=False)
     file_content = csv_buffer.getvalue()
-    file_key = f"backtests_report_{user_id}"
+    file_name = f"backtests_report_{user_id}"
     with get_redis_client() as redis_client:
-        redis_client.set(file_key, file_content, ex=3600)  # 1 hour expiration
+        redis_client.set(file_name, file_content, ex=3600)  # 1 hour expiration
 
-    publish_rabbitmq(RABBITMQ_REPORT_STATUS_QUEUE, {'user_id': user_id})
+    publish_rabbitmq(RABBITMQ_REPORT_STATUS_QUEUE, {"user_id": user_id, "file_name": file_name})

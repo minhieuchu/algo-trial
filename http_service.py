@@ -17,6 +17,7 @@ class HttpOptions:
     allow_origins: list[str] = field(default_factory=lambda: ["*"])
     allow_methods: list[str] = field(default_factory=lambda: ["*"])
     allow_headers: list[str] = field(default_factory=lambda: ["*"])
+    expose_headers: list[str] = field(default_factory=lambda: ["Content-Disposition"])
 
 
 class HttpService:
@@ -39,6 +40,7 @@ class HttpService:
             allow_credentials=self.options.allow_credentials,
             allow_methods=self.options.allow_methods,
             allow_headers=self.options.allow_headers,
+            expose_headers=self.options.expose_headers
         )
         if USES_RATE_LIMITER:
             self._app.add_middleware(RateLimiterMiddleware)  # noqa

@@ -1,10 +1,13 @@
-from fastapi import APIRouter
-from typing import Optional
+from datetime import datetime
+from fastapi import APIRouter, Depends
+from typing import Optional, Annotated
+from starlette.responses import StreamingResponse
 
 from models.backtest import Backtest, BacktestBase, BacktestResponse
 from services.backtest_service import BacktestService
 from tasks import generate_backtests_report
-from websocket import connection_manager
+from utils import get_redis_client
+from websocket import websocket_connection_manager
 
 
 class BacktestRouter:
@@ -23,7 +26,10 @@ class BacktestRouter:
             response_model=Optional[BacktestResponse],
         )
         self.route.add_api_route(
-            path="/report", endpoint=self.download_report, methods=["GET"]
+            path="/report", endpoint=self.backtest_report, methods=["GET"]
+        )
+        self.route.add_api_route(
+            path="/report/download", endpoint=self.backtest_download, methods=["GET"]
         )
 
     @staticmethod
@@ -40,7 +46,16 @@ class BacktestRouter:
         return result
 
     @staticmethod
-    async def download_report(user_id: str):
+    async def backtest_report(user_id: str):
         task = generate_backtests_report.delay(user_id=user_id)
-        await connection_manager.broadcast_status(user_id, {"status": "pending"})
+        await websocket_connection_manager.broadcast_status(user_id, {"status": "pending"})
         return {"task_id": task.id}
+
+    @staticmethod
+    async def backtest_download(user_id: str, redis_client: Annotated[dict, Depends(get_redis_client)]):
+        date_time = datetime.now().strftime("%Y-%B-%d")
+        file_name = f"backtests_report_{user_id}"
+        file_content = redis_client.get(file_name)
+        return StreamingResponse(iter([file_content]), media_type="text/csv", headers={
+            "Content-Disposition": f"attachment; filename={file_name}_{date_time}.csv",
+        })
