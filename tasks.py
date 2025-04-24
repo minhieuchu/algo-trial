@@ -46,14 +46,27 @@ def get_redis_client():
 
 @celery.task
 def generate_backtests_report(user_id: str):
-    with get_mongodb() as mongo_db:
-        backtests = mongo_db["backtests"].find({}, {"_id": False})
-        df = pd.DataFrame(backtests)
-    csv_buffer = StringIO()
-    df.to_csv(csv_buffer, index=False)
-    file_content = csv_buffer.getvalue()
-    file_name = f"backtests_report_{user_id}"
-    with get_redis_client() as redis_client:
-        redis_client.set(file_name, file_content, ex=3600)  # 1 hour expiration
+    fetched_backtest_count = 0
+    fetch_limit = 10
+    chunk_counter = 0
 
-    publish_rabbitmq(RABBITMQ_REPORT_STATUS_QUEUE, {"user_id": user_id, "file_name": file_name})
+    while True:
+        with get_mongodb() as mongo_db:
+            backtests = mongo_db["backtests"].find({}, {"_id": False}).skip(fetched_backtest_count).limit(fetch_limit)
+            df = pd.DataFrame(backtests)
+            fetched_count = len(df)
+            fetched_backtest_count += fetched_count
+
+        if fetched_count == 0:
+            break
+
+        csv_buffer = StringIO()
+        to_csv_header = False if chunk_counter > 0 else True
+        df.to_csv(csv_buffer, index=False, header=to_csv_header)
+        chunk_content = csv_buffer.getvalue()
+        chunk_key = f"backtests_report_{user_id}_{chunk_counter}"
+        with get_redis_client() as redis_client:
+            redis_client.set(chunk_key, chunk_content, ex=3600)  # 1 hour expiration
+        chunk_counter += 1
+
+    publish_rabbitmq(RABBITMQ_REPORT_STATUS_QUEUE, {"user_id": user_id})
