@@ -1,4 +1,20 @@
 import os
+from fastapi_mail import ConnectionConfig
+
+from settings import email_setting
+
+email_config = ConnectionConfig(
+    MAIL_USERNAME=email_setting.mail_username,
+    MAIL_PASSWORD=email_setting.mail_password,
+    MAIL_FROM=email_setting.mail_from,
+    MAIL_PORT=email_setting.mail_port,
+    MAIL_SERVER=email_setting.mail_server,
+    MAIL_FROM_NAME=email_setting.mail_from_name,
+    MAIL_STARTTLS=True,
+    MAIL_SSL_TLS=False,
+    USE_CREDENTIALS=True,
+    VALIDATE_CERTS=True
+)
 
 SERVER_HOST = os.getenv("SERVER_HOST", "0.0.0.0")
 SERVER_PORT = int(os.getenv("SERVER_PORT", 8080))

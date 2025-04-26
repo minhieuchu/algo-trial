@@ -1,8 +1,9 @@
 from datetime import datetime
-from fastapi import APIRouter
+from fastapi import APIRouter, BackgroundTasks
 from typing import Optional
 from starlette.responses import StreamingResponse
 
+# from background_tasks import EmailSchema, send_email
 from models.backtest import Backtest, BacktestBase, BacktestResponse
 from services.backtest_service import BacktestService
 from tasks import generate_backtests_report
@@ -37,10 +38,13 @@ class BacktestRouter:
         return await BacktestService.get_backtests()
 
     @staticmethod
-    async def execute_backtest(backtest: BacktestBase) -> Optional[BacktestResponse]:
+    async def execute_backtest(backtest: BacktestBase, background_tasks: BackgroundTasks) -> Optional[BacktestResponse]:
         result = await BacktestService.run_backtest(backtest)
         if result:
             stock_data, backtest_result = result
+            # if (backtest_result.portfolio_value >= backtest.initial_capital * 1.0
+            #         or backtest_result.portfolio_value < backtest.initial_capital * 0.98):
+            #     background_tasks.add_task(send_email, EmailSchema(email="minhieuchu@gmail.com"), "Sample Email")  # noqa
             return BacktestResponse(stock_data=stock_data, result=backtest_result)
 
         return result

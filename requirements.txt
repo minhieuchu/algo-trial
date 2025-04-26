@@ -1,5 +1,6 @@
 aio-pika==9.5.5
 aiormq==6.8.1
+aiosmtplib==3.0.2
 amqp==5.3.1
 annotated-types==0.7.0
 anyio==4.8.0
@@ -7,6 +8,7 @@ backtrader==1.9.78.123
 beanie==1.29.0
 beautifulsoup4==4.12.3
 billiard==4.2.1
+blinker==1.9.0
 celery==5.5.1
 certifi==2024.12.14
 charset-normalizer==3.4.1
@@ -18,8 +20,10 @@ contourpy==1.3.1
 coverage==7.6.11
 cycler==0.12.1
 dnspython==2.7.0
+email_validator==2.2.0
 exceptiongroup==1.2.2
 fastapi==0.115.6
+fastapi-mail==1.4.2
 fonttools==4.55.3
 frozendict==2.4.6
 h11==0.14.0
@@ -28,10 +32,12 @@ httpcore==1.0.7
 httpx==0.28.1
 idna==3.10
 iniconfig==2.0.0
+Jinja2==3.1.6
 kiwisolver==1.4.8
 kombu==5.5.2
 lazy-model==0.2.0
 lxml==5.3.0
+MarkupSafe==3.0.2
 motor==3.6.1
 multidict==6.4.3
 multitasking==0.0.11
@@ -47,12 +53,14 @@ pluggy==1.5.0
 prompt_toolkit==3.0.50
 propcache==0.3.1
 pydantic==2.10.5
+pydantic-settings==2.9.1
 pydantic_core==2.27.2
 pymongo==4.9.2
 pyparsing==3.2.1
 pytest==8.3.4
 pytest-asyncio==0.25.3
 python-dateutil==2.9.0.post0
+python-dotenv==1.1.0
 pytz==2024.2
 redis==5.2.1
 requests==2.32.3
@@ -61,6 +69,7 @@ sniffio==1.3.1
 soupsieve==2.6
 starlette==0.41.3
 toml==0.10.2
+typing-inspection==0.4.0
 typing_extensions==4.12.2
 tzdata==2025.2
 urllib3==2.3.0
