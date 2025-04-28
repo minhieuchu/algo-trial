@@ -1,4 +1,5 @@
 import json
+import configparser
 from contextlib import contextmanager
 from io import StringIO
 import pandas as pd
@@ -8,7 +9,8 @@ from celery import Celery
 from pymongo import MongoClient
 
 from config import RABBITMQ_USERNAME, RABBITMQ_PASSWORD, RABBITMQ_HOST, RABBITMQ_PORT, REDIS_HOST, MONGODB_HOST, \
-    MONGODB_PORT, MONGODB_DATABASE, REDIS_PORT, RABBITMQ_REPORT_STATUS_QUEUE
+    MONGODB_PORT, MONGODB_DATABASE, REDIS_PORT, RABBITMQ_REPORT_STATUS_QUEUE, RATE_LIMIT_INTERVAL_KEY, \
+    RATE_LIMIT_MAX_REQUESTS_KEY
 
 celery = (
     Celery("algo-trial", broker=f"amqp://{RABBITMQ_USERNAME}:{RABBITMQ_PASSWORD}@{RABBITMQ_HOST}:{RABBITMQ_PORT}",
@@ -70,3 +72,18 @@ def generate_backtests_report(user_id: str):
         chunk_counter += 1
 
     publish_rabbitmq(RABBITMQ_REPORT_STATUS_QUEUE, {"user_id": user_id})
+
+
+@celery.task
+def read_rate_limiter_rules():
+    config = configparser.ConfigParser()
+    config.read("rate_limiter_rules.ini")
+    interval = config["DEFAULT"]["INTERVAL"]
+    max_requests = config["DEFAULT"]["MAX_REQUESTS"]
+    with get_redis_client() as redis_client:
+        redis_client.mset({RATE_LIMIT_INTERVAL_KEY: interval, RATE_LIMIT_MAX_REQUESTS_KEY: max_requests})
+
+
+@celery.on_after_configure.connect
+def setup_periodic_tasks(sender: Celery, **kwargs):
+    sender.add_periodic_task(5 * 60, read_rate_limiter_rules.s(), name="Read Rate Limiter config every 5 minutes")

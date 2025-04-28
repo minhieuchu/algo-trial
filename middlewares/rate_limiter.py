@@ -2,15 +2,12 @@ import asyncio
 from datetime import datetime
 from fastapi import Request
 import json
-import os
 import redis.asyncio as redis
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import Response, JSONResponse
 
-from config import REDIS_REQUEST_QUEUE, REDIS_PORT, REDIS_HOST
+from config import REDIS_REQUEST_QUEUE, REDIS_PORT, REDIS_HOST, RATE_LIMIT_INTERVAL_KEY, RATE_LIMIT_MAX_REQUESTS_KEY
 
-RATE_LIMIT_INTERVAL = int(os.getenv("RATE_LIMIT_INTERVAL", 5))
-MAX_REQUESTS = int(os.getenv("MAX_REQUESTS", 2))
 RATE_LIMIT_MESSAGE = "rate-limited"
 
 redis_client = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, decode_responses=True)
@@ -54,7 +51,8 @@ class RateLimiterMiddleware(BaseHTTPMiddleware):
                     return
 
         try:
-            await asyncio.wait_for(check_message(), timeout=RATE_LIMIT_INTERVAL)
+            rate_limit_interval = await redis_client.get(RATE_LIMIT_INTERVAL_KEY)
+            await asyncio.wait_for(check_message(), timeout=int(rate_limit_interval))
             return await call_next(request)
         except Exception as e:
             print(e)
@@ -88,7 +86,10 @@ async def process_request_queue():
         """
 
         script = redis_client.register_script(lua_script)
-        is_request_added = await script(keys=[client_id], args=[request_time, RATE_LIMIT_INTERVAL, MAX_REQUESTS])
+        rate_limit_interval = await redis_client.get(RATE_LIMIT_INTERVAL_KEY)
+        max_requests = await redis_client.get(RATE_LIMIT_MAX_REQUESTS_KEY)
+        is_request_added = await script(keys=[client_id],
+                                        args=[request_time, int(rate_limit_interval), int(max_requests)])
 
         publish_message = ""
         if not is_request_added:
