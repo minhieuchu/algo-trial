@@ -13,10 +13,12 @@ from models.strategy import Strategy, SMACrossoverParams
 RUN_BACKTEST_URL = "/v1/backtests"
 LIST_BACKTESTS_URL = "/v1/backtests"
 
+
 @pytest.fixture(scope="session")
 def test_client():
     test_client = TestClient(HttpService().get_app())
     return test_client
+
 
 @pytest_asyncio.fixture(scope="function")
 async def test_db():
@@ -29,6 +31,7 @@ async def test_db():
     yield
     await motor_client.drop_database(MONGODB_DATABASE_TEST)
     motor_client.close()
+
 
 @pytest.fixture(scope="function")
 def backtest_base(test_db):

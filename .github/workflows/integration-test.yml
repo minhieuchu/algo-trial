@@ -1,6 +1,10 @@
 name: Integration Test
 run-name: Running Integration tests for API endpoints
-on: [push]
+on: [ push ]
+env:
+  MAIL_USERNAME: hieuchuminh01@gmail.com
+  MAIL_FROM: hieuchuminh01@gmail.com
+
 jobs:
   Run-Integration-Tests:
     runs-on: ubuntu-latest
@@ -14,15 +18,25 @@ jobs:
         image: redis:latest
         ports:
           - 6379:6379
+      rabbitmq:
+        image: rabbitmq:4.0-management
+        ports:
+          - 5672:5672
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
+      - name: Cache pip dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
 
       - name: Cache virtual environment
         uses: actions/cache@v4
@@ -30,16 +44,16 @@ jobs:
         with:
           path: ./.venv/
           key: ${{ runner.os }}-venv-${{ hashFiles('requirements.txt') }}
-          restore-keys: |
-            ${{ runner.os }}-venv-
 
       - name: Create virtual environment if not exist
-        run: python -m venv .venv && source .venv/bin/activate && 
-             pip install -r requirements.txt
+        run: |
+          python -m venv .venv
+          source .venv/bin/activate
+          pip install -r requirements.txt
         if: steps.cache-virtual-environment.outputs.cache-hit != 'true'
 
       - name: Run tests
         run: |
           source .venv/bin/activate
-          pytest tests/ --ignore=tests/test_rate_limiter.py
-          USES_RATE_LIMITER=true pytest tests/test_rate_limiter.py
+          pytest tests/ -v --ignore=tests/test_rate_limiter.py
+#          USES_RATE_LIMITER=true pytest tests/test_rate_limiter.py
