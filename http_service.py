@@ -3,8 +3,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
-from config import SERVER_HOST, SERVER_PORT, USES_RATE_LIMITER
+from config import SERVER_HOST, SERVER_PORT, RATE_LIMIT
 from middlewares.rate_limiter import RateLimiterMiddleware
+from routes.auth_router import AuthRouter
 from routes.backtest_router import BacktestRouter
 from routes.websocket_router import WebsocketRouter
 from utils import app_lifespan
@@ -42,11 +43,16 @@ class HttpService:
             allow_headers=self.options.allow_headers,
             expose_headers=self.options.expose_headers
         )
-        if USES_RATE_LIMITER:
+        if RATE_LIMIT:
             self._app.add_middleware(RateLimiterMiddleware)  # noqa
 
     def _create_routes(self):
         """Add all of FastAPI routers"""
+        self._app.include_router(
+            AuthRouter().route,
+            prefix=self.options.base_path,
+            tags=["Auth API"],
+        )
         self._app.include_router(
             BacktestRouter().route,
             prefix=self.options.base_path,

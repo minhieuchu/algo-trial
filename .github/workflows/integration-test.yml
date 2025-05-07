@@ -56,4 +56,4 @@ jobs:
         run: |
           source .venv/bin/activate
           pytest tests/ -v --ignore=tests/test_rate_limiter.py
-#          USES_RATE_LIMITER=true pytest tests/test_rate_limiter.py
+#          RATE_LIMIT=true pytest tests/test_rate_limiter.py

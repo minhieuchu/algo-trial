@@ -8,7 +8,7 @@ import json
 import redis
 from motor.motor_asyncio import AsyncIOMotorClient
 
-from config import MONGODB_HOST, MONGODB_PORT, MONGODB_DATABASE, USES_RATE_LIMITER, RABBITMQ_REPORT_STATUS_QUEUE, \
+from config import MONGODB_HOST, MONGODB_PORT, MONGODB_DATABASE, RATE_LIMIT, RABBITMQ_REPORT_STATUS_QUEUE, \
     RABBITMQ_HOST, RABBITMQ_PORT, RABBITMQ_USERNAME, RABBITMQ_PASSWORD, REDIS_HOST, REDIS_PORT
 from middlewares.rate_limiter import process_request_queue
 from models.backtest import Backtest
@@ -41,7 +41,7 @@ async def app_lifespan(_app: FastAPI):
     await init_beanie(motor_client.get_default_database(), document_models=[Backtest])
 
     # Run background task that processes requests for rate limiter
-    if USES_RATE_LIMITER:
+    if RATE_LIMIT:
         asyncio.create_task(process_request_queue())
 
     # Notify user through websocket that report is ready for download

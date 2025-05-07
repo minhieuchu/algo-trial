@@ -5,6 +5,7 @@ from starlette.responses import StreamingResponse
 
 # from background_tasks import EmailSchema, send_email
 from models.backtest import Backtest, BacktestBase, BacktestResponse
+from security import AuthenticatedUser
 from services.backtest_service import BacktestService
 from tasks import generate_backtests_report
 from utils import stream_redis_chunks
@@ -13,7 +14,7 @@ from websocket import websocket_connection_manager
 
 class BacktestRouter:
     def __init__(self):
-        self.route = APIRouter(prefix="/backtests")
+        self.route = APIRouter(prefix="/backtests", dependencies=[AuthenticatedUser])
         self.route.add_api_route(
             path="",
             endpoint=self.get_backtests,
@@ -27,10 +28,14 @@ class BacktestRouter:
             response_model=Optional[BacktestResponse],
         )
         self.route.add_api_route(
-            path="/report", endpoint=self.backtest_report, methods=["GET"]
+            path="/report",
+            endpoint=self.backtest_report,
+            methods=["GET"],
         )
         self.route.add_api_route(
-            path="/report/download", endpoint=self.backtest_download, methods=["GET"]
+            path="/report/download",
+            endpoint=self.backtest_download,
+            methods=["GET"],
         )
 
     @staticmethod
