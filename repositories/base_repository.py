@@ -17,7 +17,7 @@ class RepositoryBase(Generic[ModelType]):
     def __init__(self, model: Type[ModelType]):
         self.model = model
 
-    def get(self, db: Session, id: str) -> (bool, Optional[ModelType]):
+    def get(self, db: Session, id: str) -> tuple[bool, Optional[ModelType]]:
         """Query to get a detailed record by its ID from the database"""
 
         query_model = None
@@ -30,7 +30,7 @@ class RepositoryBase(Generic[ModelType]):
 
         return status, query_model
 
-    def filter_by(self, db: Session, filter_dict: dict) -> (bool, List[ModelType]):
+    def filter_by(self, db: Session, filter_dict: dict) -> tuple[bool, List[ModelType]]:
         """Query to get a detailed record by its ID from the database"""
 
         query_model_list = None
@@ -45,7 +45,7 @@ class RepositoryBase(Generic[ModelType]):
 
     def get_multi(
             self, db: Session, *, skip: int = 0, limit: int = 100
-    ) -> (bool, List[ModelType]):
+    ) -> tuple[bool, List[ModelType]]:
         """Query to get a list of records from the database"""
 
         query_model_list = []
@@ -58,7 +58,7 @@ class RepositoryBase(Generic[ModelType]):
 
         return status, query_model_list
 
-    def create(self, db: Session, *, create_object: CreateSchemaType) -> (bool, str):
+    def create(self, db: Session, *, create_object: CreateSchemaType) -> tuple[bool, str]:
         """Query to insert a new record to the database"""
 
         status = False

@@ -9,7 +9,7 @@ _logger = logging.getLogger(__name__)
 
 
 class UserRepository(RepositoryBase[ORMUserModel]):
-    def get_user_by_email(self, db: Session, email: str) -> (bool, ORMUserModel):
+    def get_user_by_email(self, db: Session, email: str) -> tuple[bool, ORMUserModel]:
         status = True
         user = None
         try:

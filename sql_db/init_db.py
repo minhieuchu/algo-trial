@@ -1,16 +1,7 @@
-import os
 from sqlalchemy import create_engine
 
+from config import SQLALCHEMY_DATABASE_URL
 from sql_db.base_class import Base
-
-# from sql_db import base
-
-POSTGRESQL_HOST = os.getenv("POSTGRESQL_HOST", "localhost")
-POSTGRESQL_PORT = os.getenv("POSTGRESQL_PORT", 5432)
-POSTGRESQL_USERNAME = os.getenv("POSTGRESQL_USERNAME", "postgres")
-POSTGRESQL_PASSWORD = os.getenv("POSTGRESQL_PASSWORD", "LuiCsf5LUikmnI7TGR")
-POSTGRESQL_DBNAME = os.getenv("POSTGRESQL_DBNAME", "algo_trial")
-SQLALCHEMY_DATABASE_URL = f"postgresql://{POSTGRESQL_USERNAME}:{POSTGRESQL_PASSWORD}@{POSTGRESQL_HOST}:{POSTGRESQL_PORT}/{POSTGRESQL_DBNAME}"
 
 sql_alchemy_engine = create_engine(SQLALCHEMY_DATABASE_URL, pool_pre_ping=True)
 

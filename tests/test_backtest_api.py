@@ -8,6 +8,7 @@ def test_run_backtest_succeed(test_db, test_client, backtest_base):
 
     assert len(backtest_list) == 1
 
+
 def test_run_backtest_fail_time(test_db, test_client, backtest_base):
     # Start time is equal to end time
     backtest_base_1 = backtest_base.model_copy()
@@ -24,6 +25,7 @@ def test_run_backtest_fail_time(test_db, test_client, backtest_base):
     backtest_list = backtest_response.json()
 
     assert len(backtest_list) == 0
+
 
 def test_run_backtest_fail_ticker(test_db, test_client, backtest_base):
     # Missing ticker

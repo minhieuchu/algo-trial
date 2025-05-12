@@ -5,8 +5,10 @@ services:
     ports:
       - "8080:8080"
     depends_on:
+      - postgres
       - mongodb
       - redis
+      - rabbitmq
     environment:
       - MONGODB_HOST=mongodb
       - MONGODB_PORT=27017
