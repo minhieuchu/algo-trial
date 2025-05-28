@@ -1,8 +1,8 @@
-name: Build and Push Docker Image
+name: Build and Push Docker Image to Docker Hub
 
 on:
   workflow_run:
-    workflows: [ "Integration Test" ]
+    workflows: ["Integration Test"]
     types:
       - completed
 
