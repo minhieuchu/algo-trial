@@ -8,7 +8,6 @@ from middlewares.rate_limiter import RateLimiterMiddleware
 from routes.auth_router import AuthRouter
 from routes.backtest_router import BacktestRouter
 from routes.websocket_router import WebsocketRouter
-from utils import app_lifespan
 
 
 @dataclass
@@ -31,7 +30,7 @@ class HttpService:
         self.options = options
         self._host = host
         self._port = port
-        self._app = FastAPI(root_path_in_servers=True, lifespan=app_lifespan)
+        self._app = FastAPI(root_path_in_servers=True)
         self._initialized = False
 
     def _init_app(self):

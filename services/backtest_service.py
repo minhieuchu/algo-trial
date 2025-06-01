@@ -5,10 +5,9 @@ import pandas as pd
 import yfinance as yf
 from typing import Optional
 
-from models.backtest import Backtest, BacktestBase, BacktestResult
+from models.backtest import BacktestBase, BacktestResult
 from models.stock import StockData
 from models.strategy import Strategy
-from repositories.backtest_repository import BacktestRepository
 from strategies.Breakout import Breakout
 from strategies.SMACrossover import SMACrossover
 from strategies.Momentum import Momentum
@@ -17,11 +16,6 @@ from strategies.VolumeWeighted import VolumeWeighted
 
 
 class BacktestService:
-    @staticmethod
-    async def get_backtests() -> list[Backtest]:
-        result = await BacktestRepository().get_backtests()
-        return result
-
     @staticmethod
     async def run_backtest(backtest: BacktestBase) -> Optional[tuple[StockData, BacktestResult]]:
         if isinstance(backtest, dict):
@@ -115,7 +109,5 @@ class BacktestService:
             trade_list=results[0].trades,
         )
         backtest.result = backtest_result
-
-        await BacktestRepository().save_backtest(backtest)
 
         return stock_data, backtest_result

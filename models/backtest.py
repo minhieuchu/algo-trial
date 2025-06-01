@@ -1,5 +1,4 @@
 from typing import Union, Optional, Literal
-from beanie import Document, PydanticObjectId
 from pydantic import BaseModel
 
 from models.stock import StockData
@@ -21,11 +20,8 @@ class BacktestResult(BaseModel):
     trade_list: list[Trade]
 
 
-class BacktestBase(Document):
-    class Settings:
-        name = "backtests"
-
-    id: Optional[PydanticObjectId] = None
+class BacktestBase(BaseModel):
+    id: Optional[str] = None
     strategy: Strategy
     ticker: str
     start_time: int
@@ -40,7 +36,7 @@ class BacktestBase(Document):
 
 
 class Backtest(BacktestBase):
-    id: PydanticObjectId
+    id: str
 
 
 class BacktestResponse(BaseModel):
